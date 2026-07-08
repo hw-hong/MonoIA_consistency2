@@ -1,0 +1,24 @@
+2026-07-08 19:29:16,091   INFO  ==> Loading from checkpoint '/nas2/data/heewon.hong/MonoIA_consistency/outputs/monoia_car/monoia_car444_2026-07-05_17-39-49_488_pid33003/checkpoint_best.pth'
+2026-07-08 19:29:16,688   INFO  ==> Done
+2026-07-08 19:30:43,352   INFO  [coef0.5] {'label': 'coef0.5', 'num_pairs': 4077, 'dim_diff_AB': 0.023980853929275067, 'angle_diff_AB': 0.011414387894518855, 'dim_err_vs_GT': 0.03879159005845492, 'angle_err_vs_GT': 0.01787480613253764}
+2026-07-08 19:30:43,356   INFO  ==> Loading from checkpoint '/nas2/data/heewon.hong/MonoIA_consistency/outputs/monoia_car/monoia_car444_2026-07-05_17-41-43_493_pid33542/checkpoint_best.pth'
+2026-07-08 19:30:43,951   INFO  ==> Done
+2026-07-08 19:32:07,999   INFO  [coef1.0] {'label': 'coef1.0', 'num_pairs': 4077, 'dim_diff_AB': 0.024428610375371133, 'angle_diff_AB': 0.011195711098905577, 'dim_err_vs_GT': 0.041823484030034976, 'angle_err_vs_GT': 0.019167791548563566}
+2026-07-08 19:32:08,003   INFO  ==> Loading from checkpoint '/nas2/data/heewon.hong/MonoIA_consistency/outputs/monoia_car/monoia_car444_2026-07-07_15-38-49_308_pid694318/checkpoint_best.pth'
+2026-07-08 19:32:11,480   INFO  ==> Done
+2026-07-08 19:33:35,478   INFO  [coef3.0] {'label': 'coef3.0', 'num_pairs': 4077, 'dim_diff_AB': 0.023703495444491667, 'angle_diff_AB': 0.012668808330529338, 'dim_err_vs_GT': 0.053535847741260606, 'angle_err_vs_GT': 0.02228276233097663}
+2026-07-08 19:37:20,386   INFO  ==> Loading from checkpoint '/nas2/data/heewon.hong/MonoIA_consistency/outputs/monoia_car/monoia_car444_2026-07-07_13-23-56_535_pid659425/checkpoint_best.pth'
+2026-07-08 19:37:20,963   INFO  ==> Done
+2026-07-08 19:38:46,683   INFO  [coef0.0] {'label': 'coef0.0', 'num_pairs': 4077, 'dim_diff_AB': 0.031419656432733103, 'angle_diff_AB': 0.016658786935551305, 'dim_err_vs_GT': 0.05082202356546469, 'angle_err_vs_GT': 0.02125607953224809}
+2026-07-08 20:02:47,556   INFO  ==> Loading from checkpoint '/nas2/data/heewon.hong/MonoIA_consistency/outputs/monoia_car/monoia_car444_2026-07-07_13-23-56_535_pid659425/checkpoint_best.pth'
+2026-07-08 20:02:48,131   INFO  ==> Done
+2026-07-08 20:04:13,973   INFO  [coef0.0] {'label': 'coef0.0', 'num_pairs': 4077, 'dim_diff_AB': 0.031419656432733103, 'angle_diff_AB': 0.016658786935551305, 'dim_err_vs_GT': 0.05082202356546469, 'angle_err_vs_GT': 0.02125607953224809, 'depth_diff_AB': 0.32979436349950647, 'depth_err_vs_GT': 0.4100993972564989}
+2026-07-08 20:04:13,984   INFO  ==> Loading from checkpoint '/nas2/data/heewon.hong/MonoIA_consistency/outputs/monoia_car/monoia_car444_2026-07-05_17-39-49_488_pid33003/checkpoint_best.pth'
+2026-07-08 20:04:14,532   INFO  ==> Done
+2026-07-08 20:05:38,460   INFO  [coef0.5] {'label': 'coef0.5', 'num_pairs': 4077, 'dim_diff_AB': 0.023980853929275067, 'angle_diff_AB': 0.011414387894518855, 'dim_err_vs_GT': 0.03879159005845492, 'angle_err_vs_GT': 0.01787480613253764, 'depth_diff_AB': 0.24875138067339517, 'depth_err_vs_GT': 0.23401090646743306}
+2026-07-08 20:05:38,468   INFO  ==> Loading from checkpoint '/nas2/data/heewon.hong/MonoIA_consistency/outputs/monoia_car/monoia_car444_2026-07-05_17-41-43_493_pid33542/checkpoint_best.pth'
+2026-07-08 20:05:39,021   INFO  ==> Done
+2026-07-08 20:07:03,528   INFO  [coef1.0] {'label': 'coef1.0', 'num_pairs': 4077, 'dim_diff_AB': 0.024428610375371133, 'angle_diff_AB': 0.011195711098905577, 'dim_err_vs_GT': 0.041823484030034976, 'angle_err_vs_GT': 0.019167791548563566, 'depth_diff_AB': 0.26789482265001774, 'depth_err_vs_GT': 0.2922969640456259}
+2026-07-08 20:07:03,531   INFO  ==> Loading from checkpoint '/nas2/data/heewon.hong/MonoIA_consistency/outputs/monoia_car/monoia_car444_2026-07-07_15-38-49_308_pid694318/checkpoint_best.pth'
+2026-07-08 20:07:04,009   INFO  ==> Done
+2026-07-08 20:08:28,714   INFO  [coef3.0] {'label': 'coef3.0', 'num_pairs': 4077, 'dim_diff_AB': 0.023703495444491667, 'angle_diff_AB': 0.012668808330529338, 'dim_err_vs_GT': 0.053535847741260606, 'angle_err_vs_GT': 0.02228276233097663, 'depth_diff_AB': 0.3434271990214898, 'depth_err_vs_GT': 0.32303419345905304}

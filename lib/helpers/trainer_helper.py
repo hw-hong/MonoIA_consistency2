@@ -14,6 +14,39 @@ from lib.helpers.save_helper import save_checkpoint
 from utils import misc
 
 
+def decode_angle_soft(pred_angle):
+    """
+    Differentiably decodes a 24-dim pred_angle vector (12 heading-bin logits +
+    12 per-bin residuals) into a single angle in radians, using softmax weights
+    over bins instead of argmax so gradients can flow.
+
+    Bin centers use the same convention as angle2class/class2angle
+    (lib/datasets/utils.py): bin 0 is centered at 0 rad, bins increase by
+    bin_size going counter-clockwise. atan2 naturally wraps the result into
+    (-pi, pi], matching class2angle(..., to_label_format=True).
+    """
+    num_bin = 12
+    bin_size = 2 * np.pi / num_bin
+    logits = pred_angle[..., :num_bin]
+    resids = pred_angle[..., num_bin:]
+
+    bin_centers = torch.arange(num_bin, device=pred_angle.device, dtype=pred_angle.dtype) * bin_size
+
+    weights = F.softmax(logits, dim=-1)
+    angles = bin_centers + resids
+    sin_sum = (weights * torch.sin(angles)).sum(dim=-1)
+    cos_sum = (weights * torch.cos(angles)).sum(dim=-1)
+    decoded_angle = torch.atan2(sin_sum, cos_sum)
+    return decoded_angle
+
+
+def angle_l1_wrap(angle_A, angle_B):
+    """L1 distance between two angles (radians), wrapped into [-pi, pi] to
+    respect circularity (e.g. pi and -pi are ~0 apart, not ~2pi apart)."""
+    diff = (angle_A - angle_B + np.pi) % (2 * np.pi) - np.pi
+    return diff.abs().mean()
+
+
 class Trainer(object):
     def __init__(self,
                  cfg,
@@ -125,19 +158,15 @@ class Trainer(object):
         consistency_coef = self.cfg.get('consistency_loss_coef', 0.1)
 
         # CSV logging setup (consistency mode only)
-        # csv_path = os.path.join(self.output_dir, 'consistency_log.csv')
-        csv_path = "/nas2/data/heewon.hong/MonoIA_consistency/debug/consistency_log.csv"
+        csv_path = os.path.join(self.output_dir, 'consistency_log.csv')
         csv_header = ['epoch', 'iter', 'loss_cons', 'loss_det_A', 'loss_det_B',
-                      'num_pairs', 'dim_diff', 'angle_diff']
-        print(f"[CSV DEBUG] use_consistency={use_consistency}, csv_path={csv_path}")
+                      'num_pairs', 'dim_diff', 'angle_diff', 'depth_diff']
         if use_consistency:
             os.makedirs(self.output_dir, exist_ok=True)
-            print(f"[CSV DEBUG] Creating/checking CSV file...")
             with open(csv_path, 'a', newline='') as f:
                 w = csv.writer(f)
                 if os.path.getsize(csv_path) == 0:
                     w.writerow(csv_header)
-            print(f"[CSV DEBUG] CSV ready at: {os.path.abspath(csv_path)}")
 
         progress_bar = tqdm.tqdm(total=len(self.train_loader), leave=(self.epoch+1 == self.cfg['max_epoch']), desc='iters')
         for batch_idx, batch in enumerate(self.train_loader):
@@ -203,13 +232,14 @@ class Trainer(object):
                             cons_stats['num_pairs'],
                             round(cons_stats['dim_diff'], 6),
                             round(cons_stats['angle_diff'], 6),
+                            round(cons_stats['depth_diff'], 6),
                         ])
 
                 # console logging
                 if batch_idx % 30 == 0:
                     print("----", batch_idx, "----")
-                    print("loss_A: %.2f, loss_B: %.2f, loss_cons: %.4f, num_pairs: %d" % (
-                        loss_det_A.item(), loss_det_B.item(), loss_cons.item(), cons_stats['num_pairs']))
+                    print("loss_A: %.2f, loss_B: %.2f, loss_cons: %.4f, num_pairs: %d, depth_diff: %.4f" % (
+                        loss_det_A.item(), loss_det_B.item(), loss_cons.item(), cons_stats['num_pairs'], cons_stats['depth_diff']))
 
                 total_loss.backward()
                 self.optimizer.step()
@@ -272,8 +302,8 @@ class Trainer(object):
     def compute_consistency_loss(self, outputs_A, outputs_B, targets_A_list, targets_B_list, mask_2d_A, mask_2d_B):
         """
         For each batch item, finds objects visible in both focal versions (via mask_2d),
-        then compares geometry-invariant predictions (pred_3d_dim, pred_angle) for the
-        same physical objects matched by the Hungarian matcher (group_num=1).
+        then compares geometry-invariant predictions (pred_3d_dim, pred_angle, pred_depth)
+        for the same physical objects matched by the Hungarian matcher (group_num=1).
         """
         batch_size = mask_2d_A.shape[0]
 
@@ -285,6 +315,7 @@ class Trainer(object):
         num_pairs = 0
         dim_diff_sum = 0.0
         angle_diff_sum = 0.0
+        depth_diff_sum = 0.0
 
         for b in range(batch_size):
             # raw array indices of valid objects in each focal version
@@ -331,22 +362,38 @@ class Trainer(object):
                 dim_diff_sum += dim_diff.item()
 
                 # orientation consistency
-                angle_A = outputs_A['pred_angle'][b, query_A]
-                angle_B = outputs_B['pred_angle'][b, query_B]
-                angle_diff = F.l1_loss(angle_A, angle_B)
+                angle_A = decode_angle_soft(outputs_A['pred_angle'][b, query_A])
+                angle_B = decode_angle_soft(outputs_B['pred_angle'][b, query_B])
+                # print("angle_A:", angle_A.item(), "angle_B:", angle_B.item())
+                angle_diff = angle_l1_wrap(angle_A, angle_B)
                 total_loss = total_loss + angle_diff
                 angle_diff_sum += angle_diff.item()
+
+                # depth (3D location) consistency, uncertainty-weighted like loss_depths
+                # (Laplacian aleatoric: 1.4142/sigma * |diff|, sigma = exp(logvar)).
+                # logvar is detached so this term can't inflate uncertainty just to
+                # dodge the consistency penalty; it only reads the model's existing
+                # GT-calibrated confidence as a fixed per-object weight.
+                depth_A = outputs_A['pred_depth'][b, query_A][0]
+                depth_B = outputs_B['pred_depth'][b, query_B][0]
+                logvar_A = outputs_A['pred_depth'][b, query_A][1]
+                logvar_B = outputs_B['pred_depth'][b, query_B][1]
+                avg_logvar = ((logvar_A + logvar_B) / 2).detach()
+                depth_diff = 1.4142 * torch.exp(-avg_logvar) * F.l1_loss(depth_A, depth_B)
+                total_loss = total_loss + depth_diff
+                depth_diff_sum += depth_diff.item()
 
                 num_pairs += 1
 
         zero = outputs_A['pred_3d_dim'].new_zeros(1).squeeze()
         if num_pairs == 0:
-            return zero, {'num_pairs': 0, 'dim_diff': 0.0, 'angle_diff': 0.0}
+            return zero, {'num_pairs': 0, 'dim_diff': 0.0, 'angle_diff': 0.0, 'depth_diff': 0.0}
 
         stats = {
             'num_pairs': num_pairs,
             'dim_diff': dim_diff_sum / num_pairs,
             'angle_diff': angle_diff_sum / num_pairs,
+            'depth_diff': depth_diff_sum / num_pairs,
         }
         return total_loss / num_pairs, stats
 
